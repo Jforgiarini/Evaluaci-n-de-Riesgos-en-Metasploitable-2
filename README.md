@@ -94,46 +94,75 @@ nmap -sV 192.168.56.102
 | 25 | SMTP | Postfix |
 | 53 | DNS | ISC BIND 9.4.2 |
 | 80 | HTTP | Apache 2.2.8 |
+| 111 | RPCBind | RPC 2 |
 | 139 | NetBIOS | Samba |
 | 445 | SMB | Samba |
+| 512 | rexec | netkit-rsh rexecd |
+| 513 | rlogin | login |
+| 514 | shell | Netkit rshd |
+| 1099 | Java RMI | GNU Classpath grmiregistry |
+| 1524 | Bind Shell | Metasploitable Root Shell |
+| 2049 | NFS | NFS v2-v4 |
+| 2121 | FTP | ProFTPD 1.3.1 |
 | 3306 | MySQL | MySQL 5.0.51a |
 | 5432 | PostgreSQL | PostgreSQL 8.3 |
 | 5900 | VNC | VNC 3.3 |
+| 6667 | IRC | UnrealIRCd |
+
+---
+
+# Hallazgo Crítico
+
+Durante la enumeración se identificó el siguiente servicio:
+
+```text
+1524/tcp open bindshell
+Metasploitable root shell
+```
+
+Este servicio representa el riesgo más elevado detectado durante la evaluación, ya que proporciona acceso remoto al sistema operativo con privilegios elevados.
+
+### Impacto Potencial
+
+- Ejecución remota de comandos.
+- Compromiso total del sistema.
+- Escalada de privilegios.
+- Persistencia del atacante.
+- Movimiento lateral dentro de la red.
+
+### Nivel de Riesgo
+
+🔴 CRÍTICO
 
 ---
 
 # Evaluación de Riesgos
 
-## Servicios de Riesgo Alto
+## Riesgo Alto - Telnet
 
-### Telnet (Puerto 23)
+El servicio Telnet transmite credenciales en texto plano y actualmente se considera obsoleto. Su exposición representa un riesgo significativo para la confidencialidad de las credenciales.
 
-Telnet transmite credenciales en texto plano y actualmente se considera un protocolo obsoleto. Su exposición representa un riesgo significativo para la confidencialidad de las credenciales.
+## Riesgo Alto - FTP
 
-### FTP (Puerto 21)
+El servicio FTP utiliza versiones antiguas con historial de vulnerabilidades conocidas y ampliamente documentadasen ser objetivos frecuentes de atacantes debido a su relación con el movimiento lateral y el acceso a recursos compartidos dentro de redes corporativas.
 
-El servicio FTP utiliza la versión `vsftpd 2.3.4`, una versión antigua con historial de vulnerabilidades conocidas y ampliamente documentadas.
-
-### Samba (Puertos 139 y 445)
-
-Los servicios SMB y Samba suelen ser objetivos frecuentes de atacantes debido a su relación con el movimiento lateral y el acceso a recursos compartidos dentro de redes corporativas.
-
-### MySQL (Puerto 3306)
+## Riesgo Alto - MySQL
 
 La exposición de una base de datos puede comprometer información sensible de usuarios, credenciales y datos de negocio.
+
+## Riesgo Alto - Servicios Heredados
+
+La presencia simultánea de rlogin, rexec, rsh, VNC y otros servicios antiguos amplía considerablemente la superficie de ataque.
 
 ---
 
 # Análisis del Analista
 
-Durante la evaluación, el servicio que generó mayor preocupación fue **MySQL**, debido al potencial impacto que tendría una exposición de datos sensibles sobre una organización.
+Durante la evaluación se identificó una superficie de ataque amplia compuesta por múltiples servicios heredados y versiones antiguas.
 
-Asimismo, se identificaron otros factores de riesgo importantes:
+El hallazgo más preocupante fue la presencia de una Bind Shell ejecutándose con privilegios elevados en el puerto 1524, ya que proporciona acceso directo al sistema operativo.
 
-- Uso de servicios obsoletos.
-- Presencia de versiones antiguas.
-- Exposición de múltiples servicios simultáneamente.
-- Superficie de ataque considerablemente amplia.
+Además, la exposición de servicios como MySQL, Samba, FTP y Telnet incrementa significativamente el riesgo operativo de la infraestructura.
 
 ---
 
@@ -141,17 +170,19 @@ Asimismo, se identificaron otros factores de riesgo importantes:
 
 ## Acciones Inmediatas
 
-- Deshabilitar Telnet y utilizar SSH como método de administración remota.
+- Deshabilitar la Bind Shell del puerto 1524.
+- Deshabilitar Telnet y utilizar SSH.
 - Restringir el acceso a bases de datos.
 - Revisar la configuración de Samba.
 - Deshabilitar servicios innecesarios.
 
 ## Acciones a Largo Plazo
 
-- Actualizar las versiones vulnerables.
-- Aplicar políticas de gestión de parches.
+- Actualizar versiones vulnerables.
+- Aplicar gestión de parches.
 - Implementar segmentación de red.
 - Realizar evaluaciones periódicas de vulnerabilidades.
+- Minimizar servicios expuestos.
 
 ---
 
@@ -159,10 +190,11 @@ Asimismo, se identificaron otros factores de riesgo importantes:
 
 - Descubrimiento de activos
 - Enumeración de servicios
-- Identificación de tecnologías
+- Análisis de versiones
 - Evaluación de riesgos
+- Priorización de hallazgos
+- Superficie de ataque
 - Análisis Blue Team
-- Priorización de vulnerabilidades
 - Recomendaciones de mitigación
 
 ---
@@ -170,9 +202,10 @@ Asimismo, se identificaron otros factores de riesgo importantes:
 # Lecciones Aprendidas
 
 - No todos los puertos abiertos representan el mismo nivel de riesgo.
-- El contexto del servicio es tan importante como la vulnerabilidad asociada.
-- Los servicios antiguos aumentan significativamente la superficie de ataque.
-- La priorización de riesgos es fundamental para una gestión eficiente de la seguridad.
+- La exposición de servicios heredados aumenta considerablemente la superficie de ataque.
+- El contexto de un servicio es tan importante como la vulnerabilidad asociada.
+- Una buena evaluación de riesgos permite priorizar acciones de mitigación.
+- Los hallazgos críticos deben abordarse antes que las vulnerabilidades potenciales.
 
 ---
 
